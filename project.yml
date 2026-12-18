@@ -1,0 +1,28 @@
+name: WhoopRaw
+options:
+  bundleIdPrefix: com.yourname.whoopraw
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  WhoopRaw:
+    type: application
+    platform: iOS
+    sources:
+      - Sources/WhoopRaw
+    info:
+      path: Sources/WhoopRaw/Info.plist
+      properties:
+        UILaunchScreen: {}
+        NSBluetoothAlwaysUsageDescription: "Connects to your own WHOOP band to read raw sensor data for local export. No data is sent to WHOOP or any third party."
+        NSBluetoothPeripheralUsageDescription: "Connects to your own WHOOP band to read raw sensor data for local export."
+        UIBackgroundModes:
+          - bluetooth-central
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.whoopraw
+        DEVELOPMENT_TEAM: ""
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"

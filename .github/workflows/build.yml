@@ -1,0 +1,40 @@
+name: Build WhoopRaw IPA
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build (unsigned, for device)
+        run: |
+          xcodebuild -project WhoopRaw.xcodeproj \
+            -scheme WhoopRaw \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/WhoopRaw.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Package .app into an unsigned .ipa
+        run: |
+          mkdir -p build/Payload
+          cp -R build/WhoopRaw.xcarchive/Products/Applications/WhoopRaw.app build/Payload/
+          cd build && zip -r WhoopRaw-unsigned.ipa Payload
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WhoopRaw-ipa
+          path: build/WhoopRaw-unsigned.ipa
