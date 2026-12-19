@@ -44,6 +44,22 @@ final class RawFrameStore {
         }
     }
 
+    /// Logs every service/characteristic actually discovered on the connected
+    /// peripheral, whether or not it matched one of our known UUIDs — so we can
+    /// diagnose "the custom service never showed up" without guessing blind.
+    func appendDiscovery(serviceUUID: String, characteristicUUID: String, properties: String, matched: String) {
+        queue.async {
+            let record: [String: Any] = [
+                "ts": ISO8601DateFormatter().string(from: Date()),
+                "service": serviceUUID,
+                "characteristic": characteristicUUID,
+                "properties": properties,
+                "matched": matched
+            ]
+            self.append(record, to: self.fileURL(for: Date(), suffix: "discovery"))
+        }
+    }
+
     func appendHeartRate(bpm: Int, rr: [Int]) {
         queue.async {
             let record: [String: Any] = [

@@ -40,7 +40,11 @@ final class WhoopBluetoothManager: NSObject, ObservableObject {
     /// and tell the strap to stop any realtime flood so it isn't draining the
     /// battery once we disconnect.
     func syncNow() {
-        guard let cmdChar, let strap else { return }
+        guard let strap else { return }
+        guard let cmdChar else {
+            state = "Can't sync — custom command characteristic not found (check discovery log)"
+            return
+        }
         state = "Requesting historical sync…"
         strap.writeValue(WhoopCommand.requestHistoricalSync(), for: cmdChar, type: .withResponse)
     }
@@ -102,25 +106,41 @@ extension WhoopBluetoothManager: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         guard let chars = service.characteristics else { return }
         for char in chars {
+            let matched: String
             switch char.uuid {
             case WhoopUUID.heartRateMeasurement:
                 hrChar = char
                 peripheral.setNotifyValue(true, for: char)
+                matched = "heartRateMeasurement"
             case WhoopUUID.batteryLevel:
                 batteryChar = char
                 peripheral.setNotifyValue(true, for: char)
                 peripheral.readValue(for: char)
+                matched = "batteryLevel"
             case WhoopUUID.cmdToStrap:
                 cmdChar = char
+                matched = "cmdToStrap"
             case WhoopUUID.dataFromStrap:
                 dataChar = char
                 peripheral.setNotifyValue(true, for: char)
+                matched = "dataFromStrap"
             default:
-                break
+                matched = "unknown"
             }
+            // Log every characteristic we see, matched or not — this is the
+            // ground truth for whether our custom-service UUID guesses are
+            // actually right on this band/firmware.
+            RawFrameStore.shared.appendDiscovery(
+                serviceUUID: service.uuid.uuidString,
+                characteristicUUID: char.uuid.uuidString,
+                properties: "\(char.properties.rawValue)",
+                matched: matched
+            )
         }
         if hrChar != nil && dataChar != nil {
             state = "Connected"
+        } else if hrChar != nil {
+            state = "Connected (HR only — custom service not found, see discovery log)"
         }
     }
 
