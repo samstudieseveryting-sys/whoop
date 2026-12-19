@@ -17,14 +17,18 @@ workflows:
           xcodebuild -project WhoopRaw.xcodeproj \
             -scheme WhoopRaw \
             -configuration Release \
+            -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            -archivePath build/WhoopRaw.xcarchive \
+            -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
-            archive
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
       - name: Package into unsigned .ipa
         script: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/WhoopRaw.app"
           mkdir -p build/Payload
-          cp -R build/WhoopRaw.xcarchive/Products/Applications/WhoopRaw.app build/Payload/
+          cp -R "$APP_PATH" build/Payload/
           cd build && zip -r WhoopRaw-unsigned.ipa Payload
     artifacts:
       - build/WhoopRaw-unsigned.ipa
