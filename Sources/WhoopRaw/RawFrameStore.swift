@@ -39,7 +39,7 @@ final class RawFrameStore {
     func appendSample(_ sample: WhoopRawSample) {
         queue.async {
             guard let data = try? JSONEncoder().encode(sample),
-                  let dict = try? JSONSerialization.jsonObject(with: data) else { return }
+                  let dict = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
             self.append(dict, to: self.fileURL(for: Date(), suffix: "decoded"))
         }
     }
