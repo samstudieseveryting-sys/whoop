@@ -1,0 +1,30 @@
+workflows:
+  whoopraw-unsigned:
+    name: WhoopRaw (unsigned build)
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      vars:
+        XCODE_WORKSPACE: "WhoopRaw.xcodeproj"
+        XCODE_SCHEME: "WhoopRaw"
+    scripts:
+      - name: Install XcodeGen
+        script: brew install xcodegen
+      - name: Generate Xcode project
+        script: xcodegen generate
+      - name: Build unsigned .app (no code signing / no Apple dev account needed)
+        script: |
+          xcodebuild -project WhoopRaw.xcodeproj \
+            -scheme WhoopRaw \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/WhoopRaw.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+      - name: Package into unsigned .ipa
+        script: |
+          mkdir -p build/Payload
+          cp -R build/WhoopRaw.xcarchive/Products/Applications/WhoopRaw.app build/Payload/
+          cd build && zip -r WhoopRaw-unsigned.ipa Payload
+    artifacts:
+      - build/WhoopRaw-unsigned.ipa
