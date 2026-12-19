@@ -129,7 +129,12 @@ extension WhoopBluetoothManager: CBPeripheralDelegate {
 
         switch characteristic.uuid {
         case WhoopUUID.heartRateMeasurement:
-            if let reading = StandardHeartRate.parse(data) {
+            if let reading = StandardHeartRate.parse(data), reading.bpm > 0 {
+                // A real heart rate is never 0 bpm. In practice the strap (or the
+                // BLE stack) follows every genuine reading with a second,
+                // all-zero notification — observed consistently in captured data
+                // as a bpm:0 / all-zero-RR entry at nearly the same timestamp as
+                // the real one. Discard those rather than logging them as readings.
                 lastHR = reading.bpm
                 RawFrameStore.shared.appendHeartRate(bpm: reading.bpm, rr: reading.rrIntervalsMs)
             }
